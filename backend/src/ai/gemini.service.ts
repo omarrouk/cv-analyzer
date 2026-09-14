@@ -12,6 +12,8 @@ export interface AnalysisResult {
 
 @Injectable()
 export class GeminiService {
+  private readonly maxGenerateAttempts = 4;
+
   constructor(private readonly config: ConfigService) {}
 
   async analyzeCV(cvText: string, jdText: string, similarityScore: number): Promise<AnalysisResult> {
@@ -35,18 +37,37 @@ export class GeminiService {
     }
 
     const client = new GoogleGenAI({ apiKey });
-    const response = await client.models.generateContent({
-      model: 'gemini-3.6-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        temperature: 0.2,
-        maxOutputTokens: 1200,
-      },
-    });
+    let response;
+    for (let attempt = 1; attempt <= this.maxGenerateAttempts; attempt += 1) {
+      try {
+        response = await client.models.generateContent({
+          model: 'gemini-3.6-flash',
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            temperature: 0.2,
+            maxOutputTokens: 1200,
+          },
+        });
+        break;
+      } catch (error) {
+        if (!this.isTransient(error) || attempt === this.maxGenerateAttempts) throw error;
+        const delayMs = 2_000 * 2 ** (attempt - 1);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
 
-    if (!response.text) throw new Error('Gemini returned an empty analysis response.');
+    if (!response?.text) throw new Error('Gemini returned an empty analysis response.');
     return response.text;
+  }
+
+  private isTransient(error: unknown): boolean {
+    const candidate = error as { status?: number; error?: { code?: number }; message?: string };
+    const status = candidate?.status ?? candidate?.error?.code;
+    if ([429, 500, 502, 503, 504].includes(Number(status))) return true;
+    return /high demand|temporarily unavailable|timeout|rate limit|resource exhausted/i.test(
+      candidate?.message ?? String(error),
+    );
   }
 
   private createPrompt(cvText: string, jdText: string, similarityScore: number): string {
