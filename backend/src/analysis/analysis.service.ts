@@ -95,9 +95,12 @@ export class AnalysisService {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown analysis processing error.';
+      const clientMessage = this.isRateLimited(error)
+        ? 'AI service temporarily unavailable, try again in a minute.'
+        : 'The AI analysis could not be completed. Please try again later.';
       await this.sessions.update(sessionId, {
         status: AnalysisStatus.FAILED,
-        errorMessage: 'The AI analysis could not be completed. Please try again later.',
+        errorMessage: clientMessage,
       });
       this.logger.error(`Analysis processing failed for ${sessionId}: ${message}`);
     }
@@ -105,5 +108,10 @@ export class AnalysisService {
 
   private toVectorLiteral(values: number[]): string {
     return `[${values.join(',')}]`;
+  }
+
+  private isRateLimited(error: unknown): boolean {
+    const candidate = error as { status?: number; message?: string };
+    return candidate?.status === 429 || candidate?.message?.includes('429') === true;
   }
 }

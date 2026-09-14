@@ -9,6 +9,7 @@ export class PdfService {
     try {
       const { text } = await pdf(buffer);
       const normalizedText = text
+        .replace(/\0/g, '')
         .replace(/\r\n?/g, '\n')
         .replace(/[^\S\n]+/g, ' ')
         .replace(/\n{3,}/g, '\n\n')
