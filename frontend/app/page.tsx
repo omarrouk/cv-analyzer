@@ -1,9 +1,10 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api';
+const BACKEND_URL = API_URL.replace(/\/api\/?$/, '');
 const MAX_JD_LENGTH = 7000;
 
 export default function HomePage() {
@@ -12,6 +13,21 @@ export default function HomePage() {
   const [jdText, setJdText] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+
+    // Wake a sleeping Render service while the user fills in the form.
+    fetch(`${BACKEND_URL}/health`, { cache: 'no-store', signal: controller.signal })
+      .catch(() => undefined)
+      .finally(() => window.clearTimeout(timeout));
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, []);
 
   const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0] ?? null;
