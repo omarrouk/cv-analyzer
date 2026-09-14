@@ -11,6 +11,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@google/genai": "^2.22.0",
     "@google/generative-ai": "^0.21.0",
     "@nestjs/common": "^10.4.15",
     "@nestjs/config": "^3.3.0",
