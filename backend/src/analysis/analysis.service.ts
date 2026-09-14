@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { EmbeddingService } from '../ai/embedding.service';
+import { GeminiService } from '../ai/gemini.service';
 import { PdfService } from '../pdf/pdf.service';
 import { AnalysisSession, AnalysisStatus } from './entities/analysis-session.entity';
 
@@ -13,6 +14,7 @@ export class AnalysisService {
     @InjectRepository(AnalysisSession) private readonly sessions: Repository<AnalysisSession>,
     private readonly pdfService: PdfService,
     private readonly embeddingService: EmbeddingService,
+    private readonly geminiService: GeminiService,
     private readonly dataSource: DataSource,
   ) {}
 
@@ -81,14 +83,23 @@ export class AnalysisService {
       }
 
       this.logger.debug(`Similarity for ${session.id}: ${similarityScore}`);
-      // Phase 3 calls Gemini Flash here and changes the session to completed.
+      const analysisResult = await this.geminiService.analyzeCV(
+        session.cvText ?? '',
+        session.jdText ?? '',
+        similarityScore,
+      );
+
+      await this.sessions.update(session.id, {
+        status: AnalysisStatus.COMPLETED,
+        result: { ...analysisResult, similarityScore },
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown analysis processing error.';
       await this.sessions.update(sessionId, {
         status: AnalysisStatus.FAILED,
-        errorMessage: 'AI service temporarily unavailable. Please try again later.',
+        errorMessage: 'The AI analysis could not be completed. Please try again later.',
       });
-      this.logger.error(`Embedding processing failed for ${sessionId}: ${message}`);
+      this.logger.error(`Analysis processing failed for ${sessionId}: ${message}`);
     }
   }
 
