@@ -64,7 +64,7 @@ export default function HomePage() {
 
   return (
     <main className="shell">
-      <nav className="nav"><span className="brand"><span className="brand-mark">✦</span> CV Analyzer</span><span className="nav-note">Private by design · auto-deleted after 3 hours</span></nav>
+      <nav className="nav"><span className="brand"><span className="brand-mark">✦</span> CV Analyzer</span><span className="nav-note">Result links expire after 3 hours</span></nav>
       <section className="hero">
         <div className="eyebrow">AI-POWERED RESUME SCREENING</div>
         <h1>See how well your CV fits the role.</h1>
@@ -86,7 +86,7 @@ export default function HomePage() {
         </div>
         {error && <p className="error-message" role="alert">{error}</p>}
         <button className="primary-button" disabled={submitting} type="submit">{submitting ? 'Starting analysis…' : 'Analyze my CV'} <span>→</span></button>
-        <p className="privacy-note">Your PDF is processed in memory. Extracted text and results are automatically removed after 3 hours.</p>
+        <p className="privacy-note">Your PDF is processed in memory. The result link expires after 3 hours. The app deletes the extracted CV text, job description, embeddings, and report from its database the next time cleanup runs successfully after the link expires. The CV text and job description are sent to Google Gemini for analysis. See the <a href="https://ai.google.dev/gemini-api/terms?authuser=0">Gemini API terms</a> for how Google handles this data.</p>
       </form>
       <footer><span>No account required</span><span>·</span><span>Text-based PDFs supported</span><span>·</span><span>Results in seconds</span></footer>
     </main>
