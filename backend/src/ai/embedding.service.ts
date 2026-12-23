@@ -2,6 +2,9 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 
+export const EMBEDDING_MODEL = 'gemini-embedding-001';
+export const EMBEDDING_DIMENSIONS = 768;
+
 @Injectable()
 export class EmbeddingService {
   private readonly maxCharacters = 6000;
@@ -20,16 +23,16 @@ export class EmbeddingService {
 
       const client = new GoogleGenAI({ apiKey });
       const response = await client.models.embedContent({
-        model: 'gemini-embedding-001',
+        model: EMBEDDING_MODEL,
         contents: input,
         config: {
           taskType: 'SEMANTIC_SIMILARITY',
-          outputDimensionality: 768,
+          outputDimensionality: EMBEDDING_DIMENSIONS,
         },
       });
 
       const values = response.embeddings?.[0]?.values ?? [];
-      if (values.length !== 768 || values.some((value) => !Number.isFinite(value))) {
+      if (values.length !== EMBEDDING_DIMENSIONS || values.some((value) => !Number.isFinite(value))) {
         throw new Error('Gemini returned an invalid embedding.');
       }
 

@@ -1,9 +1,10 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { EmbeddingService } from '../ai/embedding.service';
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, EmbeddingService } from '../ai/embedding.service';
 import { GeminiService } from '../ai/gemini.service';
 import { PdfService } from '../pdf/pdf.service';
+import { CvCacheService } from './cv-cache.service';
 import { AnalysisSession, AnalysisStatus } from './entities/analysis-session.entity';
 
 @Injectable()
@@ -16,17 +17,52 @@ export class AnalysisService {
     private readonly embeddingService: EmbeddingService,
     private readonly geminiService: GeminiService,
     private readonly dataSource: DataSource,
+    private readonly cvCache: CvCacheService,
   ) {}
 
   async create(cvFile: Express.Multer.File | undefined, jdText: string) {
-    if (!cvFile) throw new BadRequestException('A PDF CV file is required.');
+    return this.start(await this.extractCv(cvFile), jdText);
+  }
 
-    const cvText = await this.pdfService.extractText(cvFile.buffer);
+  async prepareCv(cvFile: Express.Multer.File | undefined) {
+    this.cvCache.assertConfigured();
+    const text = await this.extractCv(cvFile);
+    this.cvCache.assertTextSize(text);
+    const embedding = await this.embedCvForReuse(text);
+    return { savedCv: this.cvCache.seal({ text, embedding, model: EMBEDDING_MODEL }) };
+  }
+
+  async reuse(savedCv: string, jdText: string) {
+    const cv = this.cvCache.open(savedCv);
+    if (cv.model === EMBEDDING_MODEL && cv.embedding.length === EMBEDDING_DIMENSIONS) {
+      return this.start(cv.text, jdText, cv.embedding);
+    }
+    const embedding = await this.embedCvForReuse(cv.text);
+    const refreshedSavedCv = this.cvCache.seal({ text: cv.text, embedding, model: EMBEDDING_MODEL });
+    const analysis = await this.start(cv.text, jdText, embedding);
+    return { ...analysis, refreshedSavedCv };
+  }
+
+  private async extractCv(cvFile: Express.Multer.File | undefined) {
+    if (!cvFile) throw new BadRequestException('A PDF CV file is required.');
+    return this.pdfService.extractText(cvFile.buffer);
+  }
+
+  private async embedCvForReuse(text: string) {
+    try {
+      return await this.embeddingService.embedText(text);
+    } catch {
+      throw new ServiceUnavailableException('Could not prepare the CV right now. Please try again.');
+    }
+  }
+
+  private async start(cvText: string, jdText: string, cvEmbedding?: number[]) {
+    if (!jdText.trim()) throw new BadRequestException('A job description is required.');
     const session = await this.sessions.save(
       this.sessions.create({ status: AnalysisStatus.PROCESSING, cvText, jdText: jdText.trim() }),
     );
 
-    void this.processAsync(session.id).catch((error: unknown) => {
+    void this.processAsync(session.id, cvEmbedding).catch((error: unknown) => {
       this.logger.error(`Background processing failed for ${session.id}`, error);
     });
 
@@ -51,13 +87,13 @@ export class AnalysisService {
     };
   }
 
-  private async processAsync(sessionId: string): Promise<void> {
+  private async processAsync(sessionId: string, existingCvEmbedding?: number[]): Promise<void> {
     try {
       const session = await this.sessions.findOne({ where: { id: sessionId } });
       if (!session || session.status !== AnalysisStatus.PROCESSING) return;
 
       const [cvEmbedding, jdEmbedding] = await Promise.all([
-        this.embeddingService.embedText(session.cvText ?? ''),
+        existingCvEmbedding ?? this.embeddingService.embedText(session.cvText ?? ''),
         this.embeddingService.embedText(session.jdText ?? ''),
       ]);
 
