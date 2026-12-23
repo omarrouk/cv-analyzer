@@ -12,6 +12,7 @@ async function bootstrap() {
   app.enableCors({
     origin: corsOrigin?.length ? corsOrigin : false,
     methods: ['GET', 'POST'],
+    exposedHeaders: ['Retry-After'],
   });
   app.useGlobalPipes(
     new ValidationPipe({

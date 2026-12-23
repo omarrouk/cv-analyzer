@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { uploadOptions } from '../upload/upload.config';
 import { AnalysisService } from './analysis.service';
 import { CreateAnalysisDto } from './dto/create-analysis.dto';
@@ -16,6 +17,7 @@ export class AnalysisController {
   }
 
   @Get(':sessionId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   findOne(@Param('sessionId') sessionId: string) {
     return this.analysisService.findOne(sessionId);
   }
