@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import { PrivacyNotice } from '../../components/privacy-notice';
 import { useEffect, useState } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api';
@@ -82,7 +83,7 @@ export default function ResultsPage() {
   if (session.status === 'failed') return <main className="shell results-shell"><section className="message-card"><div className="status-icon">!</div><h1>Analysis could not be completed</h1><p>{session.error}</p><button className="primary-button compact" onClick={() => router.push('/')}>Try again</button></section></main>;
 
   const result = session.result!;
-  return <main className="shell results-shell"><nav className="nav"><button className="text-button" onClick={() => router.push('/')}>← New analysis</button><span className="brand"><span className="brand-mark">✦</span> CV Analyzer</span><span className="nav-note">Expires in 3 hours</span></nav><section className="results-header"><div><div className="eyebrow">YOUR COMPATIBILITY REPORT</div><h1>Here’s how your CV matches.</h1><p>{result.summary}</p></div><div className="score"><strong>{result.matchScore}</strong><span>/ 100</span><small>match score</small></div></section><div className="result-grid"><ResultList title="Matched skills" items={result.matchedSkills} variant="matched" /><ResultList title="Skills to strengthen" items={result.missingSkills} variant="missing" /></div><section className="recommendations"><h2>Recommendations</h2><ol>{result.recommendations.map((item, index) => <li key={`${item}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span>{item}</li>)}</ol></section><p className="privacy-note result-note">This report and its source text are automatically removed after 3 hours.</p></main>;
+  return <main className="shell results-shell"><nav className="nav"><button className="text-button" onClick={() => router.push('/')}>← New analysis</button><span className="brand"><span className="brand-mark">✦</span> CV Analyzer</span><span className="nav-note">Result links expire after 3 hours</span></nav><section className="results-header"><div><div className="eyebrow">YOUR COMPATIBILITY REPORT</div><h1>Here’s how your CV matches.</h1><p>{result.summary}</p></div><div className="score"><strong>{result.matchScore}</strong><span>/ 100</span><small>match score</small></div></section><div className="result-grid"><ResultList title="Matched skills" items={result.matchedSkills} variant="matched" /><ResultList title="Skills to strengthen" items={result.missingSkills} variant="missing" /></div><section className="recommendations"><h2>Recommendations</h2><ol>{result.recommendations.map((item, index) => <li key={`${item}-${index}`}><span>{String(index + 1).padStart(2, '0')}</span>{item}</li>)}</ol></section><PrivacyNotice /></main>;
 }
 
 function ResultList({ title, items, variant }: { title: string; items: string[]; variant: 'matched' | 'missing' }) {

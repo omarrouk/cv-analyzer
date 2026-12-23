@@ -14,16 +14,6 @@ export class AnalysisSession {
   @Column({ type: 'varchar', length: 20, default: AnalysisStatus.PROCESSING })
   status!: AnalysisStatus;
 
-  @Column({ name: 'cv_text', type: 'text', nullable: true })
-  cvText!: string | null;
-
-  @Column({ name: 'jd_text', type: 'text', nullable: true })
-  jdText!: string | null;
-
-  // Vector columns are updated by the Phase 2 raw pgvector query.
-  @Column({ name: 'similarity_score', type: 'float', nullable: true })
-  similarityScore!: number | null;
-
   @Column({ type: 'jsonb', nullable: true })
   result!: Record<string, unknown> | null;
 
