@@ -16,7 +16,7 @@ When browser storage is available, the app remembers the last CV on that browser
 
 ## Run locally
 
-You need Node.js 20 or later and npm, a Gemini API key, and an SSL-enabled PostgreSQL database. New installations do not need pgvector. A development database on Neon works with the included example configuration.
+Use Node.js 24.11 or later in the 24.x line, or Node.js 22.13 or later in the 22.x line. You also need npm, a Gemini API key, and an SSL-enabled PostgreSQL database. New installations do not need pgvector. A development database on Neon works with the included example configuration.
 
 From the repository root, copy the environment templates:
 
