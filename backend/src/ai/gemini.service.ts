@@ -2,6 +2,8 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 
+export type GeminiReportStage = 'report_generation' | 'report_validation';
+
 export interface AnalysisResult {
   matchScore: number;
   summary: string;
@@ -16,17 +18,24 @@ export class GeminiService {
 
   constructor(private readonly config: ConfigService) {}
 
-  async analyzeCV(cvText: string, jdText: string, similarityScore: number): Promise<AnalysisResult> {
+  async analyzeCV(
+    cvText: string,
+    jdText: string,
+    similarityScore: number,
+    onStage?: (stage: GeminiReportStage) => void,
+  ): Promise<AnalysisResult> {
     const prompt = this.createPrompt(cvText, jdText, similarityScore);
     const initialResponse = await this.generate(prompt);
 
+    onStage?.('report_validation');
     try {
       return this.parseResult(initialResponse);
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
-      return this.parseResult(
-        await this.generate(`${prompt}\n\nReturn ONLY raw valid JSON. Do not use Markdown code fences.`),
-      );
+      onStage?.('report_generation');
+      const retryResponse = await this.generate(`${prompt}\n\nReturn ONLY raw valid JSON. Do not use Markdown code fences.`);
+      onStage?.('report_validation');
+      return this.parseResult(retryResponse);
     }
   }
 
