@@ -4,7 +4,7 @@ CV Analyzer compares a PDF résumé with a job description. It gives you an AI-g
 
 ## Try it
 
-Once the app is running, open [http://localhost:3001](http://localhost:3001). Upload a text-based PDF (up to 5 MB), paste a job description (up to 7,000 characters), and select **Analyze my CV**. The results page checks for the report while the backend runs the analysis and retries temporary errors when checking its status. If the report is still pending or its status is unavailable after 90 seconds, choose **Check again** to check the same analysis without uploading the PDF again. Scanned PDFs without selectable text are not supported. Use the report as feedback, not a hiring decision.
+Once the app is running, open [http://localhost:3001](http://localhost:3001). Upload a text-based PDF (up to 5 MB), paste a job description (up to 7,000 characters), and select **Analyze my CV**. The results page checks for the report while the backend runs the analysis. If a status request takes longer than 10 seconds, the page cancels that request and tries again 5 seconds later. Temporary errors are also retried. If the report is still pending or its status is unavailable after 3 minutes, choose **Check again** to check the same analysis without uploading the PDF again. Scanned PDFs without selectable text are not supported. Use the report as feedback, not a hiring decision.
 
 When browser storage is available, the app remembers the last CV on that browser so you can try another job description without uploading again. Use **Replace CV** or **Remove saved CV** to manage it.
 

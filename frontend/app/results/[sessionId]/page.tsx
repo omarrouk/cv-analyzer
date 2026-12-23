@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api';
 const POLL_INTERVAL_MS = 2000;
-const POLL_WINDOW_MS = 90_000;
+const POLL_WINDOW_MS = 180_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 const STATUS_RETRY_MS = 5000;
 
 type Result = { matchScore: number; similarityScore?: number; summary: string; matchedSkills: string[]; missingSkills: string[]; recommendations: string[] };
@@ -49,8 +50,13 @@ export default function ResultsPage() {
     }
 
     async function poll() {
+      const request = new AbortController();
+      const cancelRequest = () => request.abort();
+      controller.signal.addEventListener('abort', cancelRequest);
+      const requestTimer = window.setTimeout(cancelRequest, REQUEST_TIMEOUT_MS);
+
       try {
-        const response = await fetch(`${API_URL}/analysis/${params.sessionId}`, { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(`${API_URL}/analysis/${params.sessionId}`, { cache: 'no-store', signal: request.signal });
         if (controller.signal.aborted) return;
         if (response.status === 429) return retryStatus(retryDelayMs(response.headers.get('Retry-After')));
         if (response.status === 408 || response.status >= 500) return retryStatus();
@@ -71,6 +77,9 @@ export default function ResultsPage() {
         else window.clearTimeout(deadlineTimer);
       } catch {
         if (!controller.signal.aborted) retryStatus();
+      } finally {
+        window.clearTimeout(requestTimer);
+        controller.signal.removeEventListener('abort', cancelRequest);
       }
     }
 
