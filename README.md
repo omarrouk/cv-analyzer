@@ -1,0 +1,55 @@
+# CV Analyzer
+
+CV Analyzer compares a PDF résumé with a job description. It gives you an AI-generated match score, a summary of how your experience fits the role, skills that match or appear to be missing, and suggestions for improving your CV. No account is required.
+
+## Try it
+
+Once the app is running, open [http://localhost:3001](http://localhost:3001). Upload a text-based PDF (up to 5 MB), paste a job description (up to 7,000 characters), and select **Analyze my CV**. The results page checks for the report while the backend runs the analysis. Scanned PDFs without selectable text are not supported. Use the report as feedback, not a hiring decision.
+
+## How it works
+
+1. The [Next.js frontend](frontend/) sends the PDF and job description to the [NestJS API](backend/). The API extracts the PDF text and starts a temporary analysis session.
+2. Gemini creates embeddings for the CV and the job description. PostgreSQL with pgvector calculates their cosine similarity.
+3. Gemini uses the text and similarity score to write the report. The frontend fetches the result from the session.
+
+## Run locally
+
+You need Node.js 20 or later and npm, a Gemini API key, and an SSL-enabled PostgreSQL database that supports pgvector. A development database on Neon works with the included example configuration.
+
+From the repository root, copy the environment templates:
+
+```sh
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+```
+
+In `backend/.env`, set `DATABASE_URL` to your development database connection string and `GEMINI_API_KEY` to your key. Keep the key on the backend. Apply the [database schema](backend/database/schema.sql) to that database once using its SQL editor. To use `psql` instead, first set `DATABASE_URL` in your shell to the same connection string:
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/database/schema.sql
+```
+
+TypeORM does not create the schema at startup.
+
+Start the API in one terminal:
+
+```sh
+cd backend
+npm ci
+npm run build
+npm start
+```
+
+Check [http://localhost:3000/health](http://localhost:3000/health) to confirm the API can reach the database. In a second terminal, starting from the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run dev -- --port 3001
+```
+
+If you change the API port, update `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (default: `http://localhost:3000/api`). If you change the frontend port, update `CORS_ORIGIN` in `backend/.env` (default: `http://localhost:3001`).
+
+## Data handling
+
+The API processes the original PDF in memory. It sends extracted CV text and the job description to Google's Gemini API for analysis. PostgreSQL temporarily stores the extracted text, job description, embeddings, and report. A session stops being accessible through the API after three hours; a cleanup job runs every 30 minutes to delete expired sessions. Use a sample CV with no personal information when testing.
