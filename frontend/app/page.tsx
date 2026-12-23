@@ -2,6 +2,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { PrivacyNotice } from './components/privacy-notice';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api';
 const BACKEND_URL = API_URL.replace(/\/api\/?$/, '');
@@ -86,7 +87,7 @@ export default function HomePage() {
         </div>
         {error && <p className="error-message" role="alert">{error}</p>}
         <button className="primary-button" disabled={submitting} type="submit">{submitting ? 'Starting analysis…' : 'Analyze my CV'} <span>→</span></button>
-        <p className="privacy-note">Your PDF is processed in memory. The result link expires after 3 hours. The app deletes the extracted CV text, job description, embeddings, and report from its database the next time cleanup runs successfully after the link expires. The CV text and job description are sent to Google Gemini for analysis. See the <a href="https://ai.google.dev/gemini-api/terms?authuser=0">Gemini API terms</a> for how Google handles this data.</p>
+        <PrivacyNotice showGeminiDisclosure />
       </form>
       <footer><span>No account required</span><span>·</span><span>Text-based PDFs supported</span><span>·</span><span>Results in seconds</span></footer>
     </main>

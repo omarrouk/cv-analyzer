@@ -8,7 +8,7 @@ button, textarea { font: inherit; }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 40px; }
 .brand { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -.04em; }
 .brand-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; color: white; background: var(--green); border-radius: 9px; font-size: 15px; }
-.nav-note, footer, .privacy-note { color: var(--muted); font-size: 12px; }
+.nav-note, footer { color: var(--muted); font-size: 12px; }
 .hero { max-width: 690px; padding: 92px 0 42px; }
 .eyebrow { color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .15em; }
 h1, h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -.05em; }
@@ -32,7 +32,14 @@ textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px #1e77631c; }
 .primary-button:hover { background: #155c4d; transform: translateY(-1px); }
 .primary-button:disabled { opacity: .6; cursor: wait; transform: none; }
 .primary-button.compact { width: auto; margin-top: 12px; }
-.privacy-note { grid-column: 1 / -1; margin: -12px 0 0; text-align: center; }
+.privacy-panel { grid-column: 1 / -1; margin-top: -8px; }
+.results-shell > .privacy-panel { margin-top: 20px; padding: 0 2px; }
+.privacy-panel h2 { margin: 0 0 6px; color: #465b55; font: 600 13px/1.4 'DM Sans', sans-serif; letter-spacing: 0; }
+.privacy-panel p { margin: 0 0 4px; color: #4d615c; font-size: 13px; line-height: 1.45; }
+.privacy-panel p:last-child { margin-bottom: 0; }
+.privacy-panel strong { font-weight: 600; }
+.privacy-panel a { color: #176353; font-weight: 700; text-underline-offset: 2px; white-space: nowrap; }
+.privacy-panel .privacy-provider { margin-top: 6px; }
 .error-message { grid-column: 1 / -1; margin: -5px 0; color: #b34b3d; font-size: 13px; }
 footer { display: flex; justify-content: center; gap: 12px; padding: 25px 0; }
 .results-shell { max-width: 1000px; }
